@@ -1,0 +1,34 @@
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio 2010
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenMA5", "OpenMA5.vcxproj", "{31573199-A641-4D0D-BAAB-928F642A5245}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenMA5Core", "OpenMA5Core.vcxproj", "{A7B074B1-F627-4905-B864-A83FBA56AB11}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenMA5Compat", "OpenMA5Compat.vcxproj", "{A7B074B1-F627-4905-B864-A83FBA56AB12}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenMA5Player", "OpenMA5Player.vcxproj", "{A7B074B1-F627-4905-B864-A83FBA56AB13}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Win32 = Debug|Win32
+		Release|Win32 = Release|Win32
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A7B074B1-F627-4905-B864-A83FBA56AB13}.Debug|Win32.ActiveCfg = Debug|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB13}.Debug|Win32.Build.0 = Debug|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB13}.Release|Win32.ActiveCfg = Release|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB13}.Release|Win32.Build.0 = Release|Win32
+		{31573199-A641-4D0D-BAAB-928F642A5245}.Debug|Win32.ActiveCfg = Debug|Win32
+		{31573199-A641-4D0D-BAAB-928F642A5245}.Debug|Win32.Build.0 = Debug|Win32
+		{31573199-A641-4D0D-BAAB-928F642A5245}.Release|Win32.ActiveCfg = Release|Win32
+		{31573199-A641-4D0D-BAAB-928F642A5245}.Release|Win32.Build.0 = Release|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB11}.Debug|Win32.ActiveCfg = Debug|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB11}.Debug|Win32.Build.0 = Debug|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB11}.Release|Win32.ActiveCfg = Release|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB11}.Release|Win32.Build.0 = Release|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB12}.Debug|Win32.ActiveCfg = Debug|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB12}.Debug|Win32.Build.0 = Debug|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB12}.Release|Win32.ActiveCfg = Release|Win32
+		{A7B074B1-F627-4905-B864-A83FBA56AB12}.Release|Win32.Build.0 = Release|Win32
+	EndGlobalSection
+EndGlobal

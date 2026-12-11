@@ -1,0 +1,6 @@
+; Optional user-owned FM definitions. Paths are relative to OpenMA5.dll,
+; or absolute. Non-FM entries are skipped; no sample ROM is supplied here.
+; Copy to OpenMA5.ini beside OpenMA5.dll and set paths that exist locally.
+[banks]
+ma3=
+ma5=

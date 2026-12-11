@@ -1,0 +1,42 @@
+{
+  "wrapper_sha256": "5f2844b0b991a456e3ef2d5139d802ca9e6411923c2c5a5409fd56d97e5a11e9",
+  "required_ordinals": {
+    "2": "MaSound_EmuInitialize",
+    "3": "MaSound_Generate",
+    "4": "MaSound_EmuTerminate",
+    "5": "MaSound_Initialize",
+    "6": "MaSound_Terminate",
+    "7": "MaSound_DeviceControl",
+    "8": "MaSound_Create",
+    "9": "MaSound_Load",
+    "10": "MaSound_Open",
+    "11": "MaSound_Control",
+    "12": "MaSound_Standby",
+    "13": "MaSound_Seek",
+    "14": "MaSound_Start",
+    "15": "MaSound_Stop",
+    "16": "MaSound_Pause",
+    "17": "MaSound_Restart",
+    "18": "MaSound_Close",
+    "19": "MaSound_Unload",
+    "20": "MaSound_Delete",
+    "21": "Phrase_Initialize",
+    "24": "Phrase_SetData",
+    "25": "Phrase_Seek",
+    "26": "Phrase_Play",
+    "27": "Phrase_Pause",
+    "28": "Phrase_Restart",
+    "29": "Phrase_Stop",
+    "33": "Phrase_GetPosition",
+    "34": "Phrase_GetLength",
+    "38": "Phrase_SetVolume",
+    "41": "Phrase_SetEvHandler",
+    "42": "Phrase_Terminate",
+    "51": "MaSound_DeviceControlEx"
+  },
+  "adapter_imports": [
+    "OpenMA5.dll",
+    "WINMM.dll",
+    "KERNEL32.dll"
+  ]
+}

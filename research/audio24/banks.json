@@ -1,0 +1,34 @@
+{
+  "DefMA3_16.vm3": {
+    "sha256": "c30499ef4a6cdd919f7862ea2241691d76f53cd78fd25c7bb5c465a8f43969cd",
+    "types": {
+      "0": 451,
+      "1": 42
+    },
+    "embedded": 493
+  },
+  "DefMA5_16.vm5": {
+    "sha256": "34de7dd523c5b6e31bd6d8299b8b7fbdb220714930cbaef012cfa5f50c142e1e",
+    "types": {
+      "0": 451,
+      "1": 42
+    },
+    "embedded": 493
+  },
+  "DefMA3_32.vm3": {
+    "sha256": "dfb6a0dbc30e631a33602b307d4ed552203f9d90059d9bf31500e37e20fd261c",
+    "types": {
+      "0": 451,
+      "1": 42
+    },
+    "embedded": 493
+  },
+  "DefMA5_32.vm5": {
+    "sha256": "bda41bfb1cd29984919c282087f63ee377c97b7f7cb3c497aa88b801f6bca7f9",
+    "types": {
+      "0": 451,
+      "1": 42
+    },
+    "embedded": 493
+  }
+}

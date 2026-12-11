@@ -1,0 +1,37 @@
+LIBRARY M5_EmuSmw5
+EXPORTS
+    OMA5Compat_GetCapabilities @1001
+    OMA5Compat_GetLastError @1002
+    MaSound_EmuInitialize @2
+    MaSound_EmuTerminate @4
+    MaSound_Generate @3
+    MaSound_DeviceControl @7
+    SetMidiMsg @43
+    MaSound_Initialize @5
+    MaSound_Terminate @6
+    MaSound_Create @8
+    MaSound_Load @9
+    MaSound_Open @10
+    MaSound_Control @11
+    MaSound_Standby @12
+    MaSound_Seek @13
+    MaSound_Start @14
+    MaSound_Stop @15
+    MaSound_Pause @16
+    MaSound_Restart @17
+    MaSound_Close @18
+    MaSound_Unload @19
+    MaSound_Delete @20
+    MaSound_DeviceControlEx @51
+    Phrase_Initialize @21
+    Phrase_SetData @24
+    Phrase_Seek @25
+    Phrase_Play @26
+    Phrase_Pause @27
+    Phrase_Restart @28
+    Phrase_Stop @29
+    Phrase_GetPosition @33
+    Phrase_GetLength @34
+    Phrase_SetVolume @38
+    Phrase_SetEvHandler @41
+    Phrase_Terminate @42
