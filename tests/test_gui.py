@@ -12,6 +12,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import wave
 
 from test_integration import chunk,vlq,finish_mmf
 
@@ -118,6 +119,39 @@ def main():
         def rect():
             r=W.RECT();user.GetWindowRect(hwnd,c.byref(r));return (r.left,r.top)
         def devices(on):return text(ctl(108))==('LED on' if on else 'LED off') and text(ctl(109))==('Vibro on' if on else 'Vibro off')
+        def render_song(source,label,playing=False):
+            destination=out/(args.config+'-'+label+'-render-\u0442\u0435\u0441\u0442.wav')
+            oracle=out/(args.config+'-'+label+'-oracle.wav')
+            for f in (destination,oracle):
+                if f.exists():f.unlink()
+            def save():
+                send(211)
+                dialog=wait(lambda:next((h for h in windows(p.pid) if text(h)=='Render to WAV (choose a new filename)'),None))
+                edit=wait(lambda:filename_edit(dialog));assert user.SetWindowTextW(edit,'')
+                for character in str(destination):user.SendMessageW(edit,0x102,ord(character),1)
+                button=wait(lambda:next((h for h in descendants(dialog) if user.IsWindowVisible(h) and classname(h)=='Button' and user.GetDlgCtrlID(h)==1),None))
+                current=c.windll.kernel32.GetCurrentThreadId();owner=user.GetWindowThreadProcessId(dialog,None)
+                user.AttachThreadInput(current,owner,True)
+                try:
+                    user.SetActiveWindow(dialog);user.SetFocus(edit);user.PostMessageW(button,0xf5,0,0)
+                finally:user.AttachThreadInput(current,owner,False)
+            before=pos();save();wait(lambda:status()=='WAV saved')
+            if playing:assert pos()>=before and text(ctl(102))=='Pause'
+            else:assert abs(pos()-before)<10 and text(ctl(102))=='Play'
+            with wave.open(str(destination),'rb') as wav:
+                assert (wav.getnchannels(),wav.getsampwidth(),wav.getframerate())==(2,2,48000)
+                assert wav.getnframes()==(8 if source==path else 7)*48000
+            subprocess.run([str(exe.parent/'openma5.exe'),'--render',str(source),str(oracle)],check=True,capture_output=True)
+            assert destination.read_bytes()==oracle.read_bytes()
+            original=destination.read_bytes();save()
+            dialog=wait(lambda:next((h for h in windows(p.pid) if h!=hwnd and classname(h)=='#32770' and text(h)=='OpenMA5 Player'),None))
+            wait(lambda:any('existing files are not overwritten' in text(h) for h in descendants(dialog)))
+            button=wait(lambda:next((h for h in descendants(dialog) if user.IsWindowVisible(h) and classname(h)=='Button' and text(h).replace('&','')=='OK'),None))
+            user.PostMessageW(button,0xf5,0,0)
+            try:wait(lambda:status()=='Could not render WAV' and user.IsWindowEnabled(hwnd))
+            except AssertionError:raise AssertionError((status(),bool(user.IsWindowEnabled(hwnd)),[(text(h),classname(h)) for h in windows(p.pid)]))
+            assert destination.read_bytes()==original
+            passed(label.upper()+' WAV render / Unicode output / CLI equivalence / no overwrite')
         wait(lambda:status()=='Playing' and text(ctl(102))=='Pause')
         assert text(ctl(105))==path.name;assert '0:06' in text(ctl(106));passed('Unicode path / command-line autoplay and duration')
         wait(lambda:devices(True));passed('Autoplay and synchronized LED/vibro gates')
@@ -133,6 +167,7 @@ def main():
         assert len(positions)>1;assert max(abs(x-anchor[0]) for x,y in positions)<=6
         send(102);wait(lambda:status()=='Paused');time.sleep(.1);still=rect();time.sleep(.1);assert rect()==still;passed('Vibro shake is bounded and stops on pause')
         send(205);send(103);wait(lambda:status()=='Stopped' and pos()==0);assert devices(False);passed('Stop rewinds / clears indicators')
+        render_song(path,'mmf')
         send(204) # Loop off.
         seek(.95);wait(lambda:status()=='Ready' and pos()>9400)
         send(102);wait(lambda:status()=='Finished' and text(ctl(102))=='Play' and devices(False),timeout=6);passed('One-shot drains audio and finishes')
@@ -155,6 +190,9 @@ def main():
             (out/'dialog-debug.json').write_text(json.dumps({'controls':details,'status':status(),'file':text(ctl(105))},indent=2))
             raise
         wait(lambda:pos()>0);passed('Open file button / native file dialog / MIDI autoplay')
+        render_song(midi,'midi',playing=True)
+        send(102);wait(lambda:status()=='Paused');render_song(midi,'midi-paused')
+        send(102);wait(lambda:status()=='Playing');passed('Render preserves paused playback state')
         send(103);wait(lambda:status()=='Stopped' and pos()==0)
         # Latest seek wins, then close during playback without leaving a worker.
         for f in (.2,.7,.4):seek(f)

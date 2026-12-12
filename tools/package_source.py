@@ -9,6 +9,8 @@ from package_release import ROOT, ROOT_FILES, SOURCE_DIRS, SOURCE_SUFFIXES, TEST
 def main():
     files = {ROOT / name for name in (*ROOT_FILES, *TEST_SUPPORT)}
     for folder in SOURCE_DIRS:
+        if folder == 'docs':
+            continue  # Local historical reports are not part of the GitHub tree.
         for path in (ROOT / folder).rglob('*'):
             if path.is_file() and path.suffix.lower() in SOURCE_SUFFIXES and not any(
                 part in ('__pycache__', '.gradle', '.git', 'build', 'downloads')

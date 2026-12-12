@@ -9,8 +9,8 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 DEST=ROOT/'package'
 WINDOWS=('openma5.exe','OpenMA5.dll','M5_EmuSmw5.dll','OpenMA5Player.exe')
-SOURCE_DIRS=('src','include','android','docs','tests','examples','tools','.github')
-SOURCE_SUFFIXES={'.cpp','.c','.h','.inc','.def','.java','.xml','.py','.md','.txt','.sh','.bat','.json','.yml','.yaml'}
+SOURCE_DIRS=('src','include','android','docs','tests','examples','tools','.github','banks')
+SOURCE_SUFFIXES={'.cpp','.c','.h','.inc','.def','.java','.xml','.py','.md','.txt','.sh','.bat','.json','.yml','.yaml','.vm3','.vm5'}
 ROOT_FILES=('README.md','LICENSE','NOTICE.md','CONTRIBUTING.md','.gitignore','.gitattributes','OpenMA5.sln','OpenMA5.vcxproj','OpenMA5Player.vcxproj',
             'OpenMA5Core.vcxproj','OpenMA5Compat.vcxproj','OpenMA5.ini.example',
             'build-vs2010.bat','build-linux.sh','build-aarch64.sh')
@@ -30,7 +30,7 @@ def main():
     report=max((p for p in reports if p.exists()),key=lambda p:p.stat().st_mtime)
     validation=json.loads(report.read_text())
     gui_validation=json.loads((ROOT/'research/gui/validation/Release-gui.json').read_text())
-    assert gui_validation['exit_code']==0 and len(gui_validation['checks'])>=14
+    assert gui_validation['exit_code']==0 and len(gui_validation['checks'])>=18
     for name in ('OpenMA5Player.exe','OpenMA5.dll'):
         assert digest(ROOT/'build/Release'/name)==gui_validation['sha256'][name], 'GUI build differs from tested bytes: '+name
     for name in WINDOWS:

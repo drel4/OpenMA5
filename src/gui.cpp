@@ -20,8 +20,8 @@
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='x86' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 enum { ID_OPEN=101,ID_PLAY,ID_STOP,ID_SEEK,ID_FILE,ID_TIME,ID_STATUS,ID_LED,ID_VIBRO,
-       ID_EXIT=201,ID_BANK,ID_CLEAR_BANK,ID_LOOP,ID_SHAKE,ID_FM16,ID_FM32,ID_PCM8,ID_PCM16,ID_ABOUT };
-enum Action { Load,Toggle,Stop,Seek,Loop,Limits,Bank,Quit };
+       ID_EXIT=201,ID_BANK,ID_CLEAR_BANK,ID_LOOP,ID_SHAKE,ID_FM16,ID_FM32,ID_PCM8,ID_PCM16,ID_ABOUT,ID_RENDER };
+enum Action { Load,Toggle,Stop,Seek,Loop,Limits,Bank,Quit,Render };
 struct Command {
     Action action;std::wstring path;double value;unsigned fm,pcm;
     explicit Command(Action a,double n=0) : action(a),value(n),fm(32),pcm(16) {}
@@ -39,6 +39,7 @@ class Worker {
     bool running_,paused_,loop_,loaded_,ending_,quit_;unsigned fm_,pcm_,prepared_;
     unsigned __int64 queued_;double offset_,duration_;unsigned lastClock_;unsigned __int64 clockWrap_;
     std::wstring path_,bank_;
+    std::vector<unsigned char> songBytes_;
     static DWORD WINAPI entry(void *p) {static_cast<Worker *>(p)->run();return 0;}
     static std::string narrow(const std::wstring &path) {
         BOOL lossy=FALSE;int n=WideCharToMultiByte(CP_ACP,WC_NO_BEST_FIT_CHARS,path.c_str(),-1,NULL,0,NULL,&lossy);
@@ -112,7 +113,7 @@ class Worker {
             if(!bank_.empty())api(candidate,OMA5_LoadBank(candidate,narrow(bank_).c_str()));
             api(candidate,OMA5_LoadSongMemory(candidate,&bytes[0],unsigned(bytes.size())));
             OMA5_SongInfo info={0};info.struct_size=sizeof(info);api(candidate,OMA5_GetSongInfo(candidate,&info));
-            stop();OMA5_Destroy(core_);core_=candidate;candidate=NULL;path_=path;duration_=info.duration_seconds;loaded_=true;
+            stop();OMA5_Destroy(core_);core_=candidate;candidate=NULL;path_=path;duration_=info.duration_seconds;loaded_=true;songBytes_.swap(bytes);
             busy(false,L"Ready");publish(L"Ready");
         } catch(...) {OMA5_Destroy(candidate);busy(false,L"Could not open file");throw;}
     }
@@ -136,9 +137,57 @@ class Worker {
         if(resume || leavePaused) {openAudio();audioCheck(waveOutRestart(output_));if(leavePaused)audioCheck(waveOutPause(output_));}
         running_=resume;paused_=leavePaused;busy(false,resume?L"Playing":(leavePaused?L"Paused":L"Ready"));publish();return true;
     }
+    static void wavNumber(unsigned char *p,unsigned value,unsigned count=4) {
+        for(unsigned i=0;i<count;++i) {p[i]=static_cast<unsigned char>(value&255);value>>=8;}
+    }
+    static void write(HANDLE file,const void *data,DWORD size) {
+        DWORD written=0;if(!WriteFile(file,data,size,&written,NULL) || written!=size)throw std::runtime_error("Cannot write WAV output.");
+    }
+    void render(const std::wstring &destination) {
+        if(!loaded_)return;
+        bool resume=running_;if(resume)audioCheck(waveOutPause(output_));
+        running_=false;busy(true,L"Rendering WAV...");publish();
+        OMA5_Handle renderer=NULL;HANDLE file=INVALID_HANDLE_VALUE;bool created=false,cancelled=false;
+        try {
+            double frames=std::ceil((duration_+2.0)*Rate);
+            if(frames>(4294967295.0-36)/4)throw std::runtime_error("Song is too long for a standard RIFF WAV file.");
+            unsigned total=static_cast<unsigned>(frames),done=0;
+            api(NULL,OMA5_Create(Rate,&renderer));
+            api(renderer,OMA5_SetBuiltinBank(renderer,fm_));api(renderer,OMA5_SetVoiceLimits(renderer,fm_,pcm_));
+            if(!bank_.empty())api(renderer,OMA5_LoadBank(renderer,narrow(bank_).c_str()));
+            api(renderer,OMA5_LoadSongMemory(renderer,&songBytes_[0],unsigned(songBytes_.size())));
+            api(renderer,OMA5_Start(renderer));
+            file=CreateFileW(destination.c_str(),GENERIC_WRITE,0,NULL,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,NULL);
+            if(file==INVALID_HANDLE_VALUE)throw std::runtime_error("Cannot create WAV output. Choose a new filename; existing files are not overwritten.");
+            created=true;
+            unsigned char header[44]={'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' '};
+            wavNumber(header+4,total*4+36);wavNumber(header+16,16);wavNumber(header+20,1,2);wavNumber(header+22,2,2);
+            wavNumber(header+24,Rate);wavNumber(header+28,Rate*4);wavNumber(header+32,4,2);wavNumber(header+34,16,2);
+            header[36]='d';header[37]='a';header[38]='t';header[39]='a';wavNumber(header+40,total*4);write(file,header,sizeof(header));
+            short samples[4096*2];unsigned lastPercent=101;
+            while(done<total) {
+                if(pending()) {cancelled=true;break;}
+                unsigned n=std::min(4096u,total-done);api(renderer,OMA5_Render(renderer,samples,n));write(file,samples,n*4);done+=n;
+                unsigned percent=unsigned(double(done)*100/total);
+                if(percent!=lastPercent) {wchar_t text[64];swprintf_s(text,L"Rendering WAV... %u%%",percent);busy(true,text);lastPercent=percent;}
+            }
+            BOOL closed=CloseHandle(file);file=INVALID_HANDLE_VALUE;
+            if(!closed)throw std::runtime_error("Cannot close WAV output.");
+            if(cancelled) {DeleteFileW(destination.c_str());created=false;}
+            OMA5_Destroy(renderer);renderer=NULL;
+            if(resume)audioCheck(waveOutRestart(output_));running_=resume;
+            busy(false,cancelled?L"Render cancelled":L"WAV saved");publish();
+        } catch(const std::exception &e) {
+            if(file!=INVALID_HANDLE_VALUE)CloseHandle(file);
+            if(created)DeleteFileW(destination.c_str());OMA5_Destroy(renderer);
+            if(resume)waveOutRestart(output_);running_=resume;
+            busy(false,L"Could not render WAV");publish();error(e.what());
+        }
+    }
     void command(const Command &c) {
         if(c.action==Quit) {quit_=true;return;}
         if(c.action==Load) {load(c.path);seek(0,true,false);return;}
+        if(c.action==Render) {render(c.path);return;}
         if(c.action==Stop) {stop();return;}
         if(c.action==Toggle && loaded_) {
             if(running_) {audioCheck(waveOutPause(output_));running_=false;paused_=true;publish(L"Paused");}
@@ -175,12 +224,14 @@ class Worker {
         }
         publish();
     }
-    void fail(const char *text) {
-        running_=paused_=false;resetAudio();if(core_)OMA5_Stop(core_);
+    void error(const char *text) {
         int n=MultiByteToWideChar(CP_ACP,0,text,-1,NULL,0);std::vector<wchar_t> message(n?n:1);
         if(n)MultiByteToWideChar(CP_ACP,0,text,-1,&message[0],n);
         EnterCriticalSection(&lock_);state_.error=n?&message[0]:L"Playback failed.";state_.busy=false;LeaveCriticalSection(&lock_);
-        publish(L"Stopped - see error message");
+    }
+    void fail(const char *text) {
+        running_=paused_=false;resetAudio();if(core_)OMA5_Stop(core_);
+        error(text);publish(L"Stopped - see error message");
     }
     void run() {
         while(!quit_) {
@@ -230,6 +281,7 @@ struct App {
         double at=dragging?s.duration*double(SendMessageW(seek,TBM_GETPOS,0,0))/10000:s.position;
         std::wstring t=clock(at)+L" / "+clock(s.duration);if(t!=timeText) {timeText=t;SetWindowTextW(time,t.c_str());}
         bool available=s.loaded && !s.busy;
+        EnableMenuItem(GetMenu(window),ID_RENDER,MF_BYCOMMAND|(available?MF_ENABLED:MF_GRAYED));
         EnableWindow(play,available);EnableWindow(stop,s.loaded);EnableWindow(seek,available && s.duration>0);
         SetWindowTextW(play,s.playing?L"Pause":L"Play");lastPlaying=s.playing;lastLoaded=s.loaded;lastBusy=s.busy;
         indicators(s.playing && !s.busy?s.devices:0);
@@ -248,9 +300,20 @@ struct App {
         if(GetOpenFileNameW(&dialog)) {Command c(bank?Bank:Load);c.path=path;worker.send(c);}
     }
     void menuCheck(unsigned id,bool checked) {CheckMenuItem(GetMenu(window),id,MF_BYCOMMAND|(checked?MF_CHECKED:MF_UNCHECKED));}
+    void renderFile() {
+        Snapshot s=worker.snapshot();if(!s.loaded || s.busy)return;
+        std::wstring name=s.path.substr(s.path.find_last_of(L"\\/")+1);size_t dot=name.find_last_of(L'.');if(dot!=std::wstring::npos)name.resize(dot);name+=L".wav";
+        wchar_t path[32768]={0};wcsncpy_s(path,name.c_str(),_TRUNCATE);
+        OPENFILENAMEW dialog={0};dialog.lStructSize=sizeof(dialog);dialog.hwndOwner=window;
+        dialog.lpstrFilter=L"WAV audio (*.wav)\0*.wav\0";dialog.lpstrFile=path;dialog.nMaxFile=32768;
+        dialog.lpstrDefExt=L"wav";dialog.lpstrTitle=L"Render to WAV (choose a new filename)";
+        dialog.Flags=OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_EXPLORER;
+        if(GetSaveFileNameW(&dialog)) {Command c(Render);c.path=path;worker.send(c);}
+    }
     void action(unsigned id) {
         switch(id) {
         case ID_OPEN:openFile();break;case ID_BANK:openFile(true);break;
+        case ID_RENDER:renderFile();break;
         case ID_CLEAR_BANK:worker.send(Command(Bank));break;
         case ID_PLAY:worker.send(Command(Toggle));break;case ID_STOP:worker.send(Command(Stop));break;
         case ID_EXIT:SendMessageW(window,WM_CLOSE,0,0);break;
@@ -334,7 +397,7 @@ static LRESULT CALLBACK windowProc(HWND hwnd,UINT message,WPARAM wp,LPARAM lp) {
 }
 static HMENU menus() {
     HMENU bar=CreateMenu(),file=CreatePopupMenu(),play=CreatePopupMenu(),voices=CreatePopupMenu(),pcm=CreatePopupMenu(),help=CreatePopupMenu();
-    AppendMenuW(file,MF_STRING,ID_OPEN,L"&Open file...\tCtrl+O");AppendMenuW(file,MF_SEPARATOR,0,NULL);
+    AppendMenuW(file,MF_STRING,ID_OPEN,L"&Open file...\tCtrl+O");AppendMenuW(file,MF_STRING|MF_GRAYED,ID_RENDER,L"&Render to WAV...");AppendMenuW(file,MF_SEPARATOR,0,NULL);
     AppendMenuW(file,MF_STRING,ID_BANK,L"Load &voice bank...");AppendMenuW(file,MF_STRING,ID_CLEAR_BANK,L"Use &built-in banks");
     AppendMenuW(file,MF_SEPARATOR,0,NULL);AppendMenuW(file,MF_STRING,ID_EXIT,L"E&xit");
     AppendMenuW(play,MF_STRING,ID_PLAY,L"&Play / Pause\tSpace");AppendMenuW(play,MF_STRING,ID_STOP,L"&Stop\tEsc");

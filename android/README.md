@@ -8,8 +8,7 @@ does not add MA7 score support.
 ## Install and use
 
 Version **0.1.2** corrects factory FM/PCM volume-profile selection in MA3 scores:
-melodic parts are no longer too quiet relative to drums. See
-[the reference comparison](../docs/VOLUME_PROFILE_FIX.md). This is an engine
+melodic parts are no longer too quiet relative to drums. This is an engine
 fix, not a change to the phone's music-volume control or to voice-bank levels.
 
 - `build/android/OpenMA5-universal.apk`: ARMv7 **and** ARM64; recommended.

@@ -1,6 +1,7 @@
 /build/
 /package/
 /testmmfs/
+/docs/
 Debug/
 Release/
 ipch/
@@ -40,6 +41,8 @@ local.properties
 *.mid
 *.vm3
 *.vm5
+!/banks/*.vm3
+!/banks/*.vm5
 *.pyc
 .gradle/
 downloads/
